@@ -1,0 +1,63 @@
+# ToukaCloud のレジストリへイメージを push する GitHub Actions のサンプル。
+#
+# **このファイルは自分の repo の `.github/workflows/publish.yml` にコピーして
+# 使ってください。** ここに置いたままでは動きません (意図的にルート外に
+# 置いてあります)。
+#
+# ## 事前に用意するもの
+#
+# リポジトリの Settings → Secrets and variables → Actions で:
+#
+#   Secrets
+#     REGISTRY_USERNAME  ログインに使う名前 (任意。メールアドレスなど)
+#     REGISTRY_TOKEN     レジストリ画面で発行したアクセストークン
+#
+#   Variables
+#     IMAGE_PATH         registry.max3584.net/<tenantId>/<userId>/<project>/web-hello
+#                        (レジストリ画面の Project カードに表示される形式)
+#
+# **トークンは Secrets に置く。** Variables は画面にもログにも平文で出る。
+#
+# ## いつ動くか
+#
+# `v` 始まりのタグを push したときだけ。main への push で毎回焼くと、
+# デプロイ画面で選ぶべき tag が分からなくなる。
+name: publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: registry.max3584.net
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # **linux/amd64 を明示する。** ToukaCloud のノードは amd64 のみで、
+          # arm64 のイメージは `exec format error` で起動しません。
+          # GitHub のホストランナーは amd64 なので既定でも amd64 になりますが、
+          # ARM ランナーに変えたときに黙って壊れないよう固定しておきます。
+          platforms: linux/amd64
+          # タグは 2 つ付ける:
+          #   - v1.2.3 … デプロイ画面で指定する不変の tag
+          #   - latest … 手元で pull して確かめる用
+          # **デプロイには latest を使わない。** 同じ名前で中身が変わるため、
+          # 「どれが動いているか」が追えなくなる。
+          tags: |
+            ${{ vars.IMAGE_PATH }}:${{ github.ref_name }}
+            ${{ vars.IMAGE_PATH }}:latest

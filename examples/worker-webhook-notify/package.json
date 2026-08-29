@@ -1,0 +1,9 @@
+{
+  "name": "toukacloud-worker-webhook-notify",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ToukaCloud Bot のテスト用サンプル。Discord の webhook に定期通知する",
+  "dependencies": {
+    "dayjs": "^1.11.23"
+  }
+}

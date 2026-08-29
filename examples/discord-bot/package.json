@@ -1,0 +1,9 @@
+{
+  "name": "toukacloud-discord-bot-example",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ToukaCloud Bot (worker) のサンプル。ping に応答する Discord bot",
+  "dependencies": {
+    "discord.js": "^14.27.0"
+  }
+}

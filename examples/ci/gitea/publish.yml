@@ -1,0 +1,94 @@
+# ToukaCloud のレジストリへイメージを push する Gitea Actions のサンプル。
+#
+# **このファイルは自分の repo の `.gitea/workflows/publish.yml` にコピーして
+# 使ってください。** GitHub Actions と違い `.gitea/` 配下です
+# (Gitea の設定次第では `.github/workflows/` も読まれます)。
+#
+# ## 注意: runner に Docker が要ります
+#
+# `uses:` の action は内部で Docker を使うので、**runner から Docker が
+# 使えること**が前提です。Gitea は自前 runner なので、docker が使える形で
+# 登録してください。
+#
+# ## GitHub Actions 版との違い
+#
+#   - 置き場所が `.gitea/workflows/`
+#   - `runs-on` は **runner の登録時に付けたラベル**。`ubuntu-latest` は
+#     Gitea 側で用意されている前提の名前なので、自前 runner のラベルに
+#     合わせて書き換えてください
+#   - `uses:` の action は Gitea が GitHub から取得します。閉じた環境では
+#     取得できないので、その場合は下の「素の docker で書く場合」を使ってください
+#
+# ## 事前に用意するもの
+#
+# リポジトリの Settings → Actions → Secrets / Variables で:
+#
+#   Secrets
+#     REGISTRY_USERNAME  ログインに使う名前 (任意。メールアドレスなど)
+#     REGISTRY_TOKEN     レジストリ画面で発行したアクセストークン
+#
+#   Variables
+#     IMAGE_PATH         registry.max3584.net/<tenantId>/<userId>/<project>/<アプリ名>
+#
+# **トークンは Secrets に置く。** Variables は画面にもログにも平文で出る。
+#
+# ## いつ動くか
+#
+# `v` 始まりのタグを push したときだけ。
+name: publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: registry.max3584.net
+          username: ${{ secrets.REGISTRY_USERNAME }}
+          password: ${{ secrets.REGISTRY_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # **linux/amd64 を明示する。** ToukaCloud のノードは amd64 のみで、
+          # arm64 のイメージは `exec format error` で起動しません。
+          # GitHub のホストランナーは amd64 なので既定でも amd64 になりますが、
+          # ARM ランナーに変えたときに黙って壊れないよう固定しておきます。
+          platforms: linux/amd64
+          # タグは 2 つ付ける:
+          #   - v1.2.3 … デプロイ画面で指定する不変の tag
+          #   - latest … 手元で pull して確かめる用
+          # **デプロイには latest を使わない。** 同じ名前で中身が変わるため、
+          # 「どれが動いているか」が追えなくなる。
+          tags: |
+            ${{ vars.IMAGE_PATH }}:${{ github.ref_name }}
+            ${{ vars.IMAGE_PATH }}:latest
+
+# ---------------------------------------------------------------------------
+# action を取得できない環境では、素の docker コマンドで書けます。
+# 上の jobs をこれに置き換えてください。
+#
+# jobs:
+#   build-and-push:
+#     runs-on: self-hosted
+#     container: docker:28-cli
+#     steps:
+#       - uses: actions/checkout@v4
+#       - run: |
+#           echo "${{ secrets.REGISTRY_TOKEN }}" \
+#             | docker login registry.max3584.net \
+#                 -u "${{ secrets.REGISTRY_USERNAME }}" --password-stdin
+#           docker build --platform linux/amd64 \
+#             -t "${{ vars.IMAGE_PATH }}:${{ github.ref_name }}" .
+#           docker push "${{ vars.IMAGE_PATH }}:${{ github.ref_name }}"
