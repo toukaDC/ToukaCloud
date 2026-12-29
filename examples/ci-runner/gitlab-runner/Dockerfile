@@ -2,7 +2,7 @@
 #
 # 公式イメージ (`gitlab/gitlab-runner`) は root 前提なので、そのままでは
 # ToukaCloud で起動しません。静的バイナリを Alpine に載せ直します。
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG RUNNER_VERSION=v17.5.3
 

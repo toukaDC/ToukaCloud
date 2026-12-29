@@ -1,7 +1,7 @@
 # Gitea act_runner を uid 1000 で動かすイメージ (テスト用途限定)。
 #
 # act_runner は Go の静的バイナリなので Alpine にそのまま載ります。
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG ACT_RUNNER_VERSION=0.2.11
 

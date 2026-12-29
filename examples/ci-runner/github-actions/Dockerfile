@@ -12,7 +12,7 @@
 #
 # なお runner 本体は**root で動かすと起動を拒否する**ので、非 root で動かす
 # こと自体は元から想定されています。
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG RUNNER_VERSION=2.328.0
 
